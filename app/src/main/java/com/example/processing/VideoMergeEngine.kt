@@ -490,8 +490,11 @@ class VideoMergeEngine(private val context: Context) {
             pipPixelH = maxBoxW / camAspect
         }
 
-        val scaleX = (pipPixelW / outW.toFloat()).coerceIn(0.10f, 0.45f)
-        val scaleY = (pipPixelH / outH.toFloat()).coerceIn(0.10f, 0.45f)
+        // Portrait PiP on a landscape output can be narrower than 10% of canvas.
+        // Do not clamp X/Y independently to the same minimum: that distorts the
+        // portrait frame and can crop the face. Preserve the exact calculated aspect.
+        val scaleX = (pipPixelW / outW.toFloat()).coerceIn(0.03f, 0.45f)
+        val scaleY = (pipPixelH / outH.toFloat()).coerceIn(0.05f, 0.45f)
         val margin = 0.05f
 
         val (bgX, bgY, ovX, ovY) = when (position) {
