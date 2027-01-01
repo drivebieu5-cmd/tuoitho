@@ -271,90 +271,44 @@ fun SettingsScreen(
             }
         }
 
-        // 3 & 4. Merge Layout Mode (PiP + multiple Split-screen presets!) & Position/Size
+        // Fixed PiP layout: full original video with a small front-camera window at bottom-right.
         item {
             SettingsCard(
                 icon = Icons.Rounded.PictureInPictureAlt,
-                title = "3 & 4. Bố cục ghép video",
-                subtitle = "${settings.mergeLayoutMode.labelVi} — ${settings.mergeLayoutMode.subtitleVi}",
+                title = "3. Khung camera PiP",
+                subtitle = "Video gốc toàn màn hình • Camera bé cố định ở góc dưới bên phải",
             ) {
-                // Live miniature layout preview reflecting exact selected mode!
                 LayoutMiniaturePreview(
-                    mode = settings.mergeLayoutMode,
-                    pipPosition = settings.pipPosition,
+                    mode = MergeLayoutMode.PIP_CORNER,
+                    pipPosition = PipPosition.BOTTOM_RIGHT,
                     pipScalePercent = settings.pipScalePercent,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(132.dp),
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Chọn kiểu bố cục ghép (áp dụng mặc định khi xuất video):",
+                    text = "Kích thước khung camera (${settings.pipScalePercent}%):",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    MergeLayoutMode.entries.forEach { mode ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(15, 20, 25, 30, 35).forEach { pct ->
                         FilterChip(
-                            selected = settings.mergeLayoutMode == mode,
-                            onClick = { onSetMergeLayoutMode(mode) },
-                            label = { Text(mode.labelVi) },
-                            modifier = Modifier.testTag("setting_layout_${mode.name.lowercase()}"),
+                            selected = settings.pipScalePercent == pct,
+                            onClick = { onSetPipScale(pct) },
+                            label = { Text("$pct%") },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("setting_pip_scale_$pct"),
                         )
                     }
                 }
-
-                if (settings.mergeLayoutMode == MergeLayoutMode.PIP_CORNER) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = "Vị trí góc camera bé (${settings.pipPosition.labelVi}):",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        PipPosition.entries.forEach { pos ->
-                            FilterChip(
-                                selected = settings.pipPosition == pos,
-                                onClick = { onSetPipPosition(pos) },
-                                label = { Text(pos.labelVi) },
-                                modifier = Modifier.testTag("setting_pip_${pos.name.lowercase()}"),
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Kích thước khung camera (${settings.pipScalePercent}%):",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(15, 20, 25, 30, 35).forEach { pct ->
-                            FilterChip(
-                                selected = settings.pipScalePercent == pct,
-                                onClick = { onSetPipScale(pct) },
-                                label = { Text("$pct%") },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("setting_pip_scale_$pct"),
-                            )
-                        }
-                    }
-                } else {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Mẹo: Chế độ chia đôi màn hình luôn giữ nguyên tỷ lệ gốc của cả hai video để không làm méo mặt bé.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = "Không còn bố cục trên/dưới, trái/phải hoặc đổi vị trí camera.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
