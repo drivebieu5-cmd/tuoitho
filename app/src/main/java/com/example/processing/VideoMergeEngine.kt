@@ -103,14 +103,26 @@ class VideoMergeEngine(private val context: Context) {
         val camMeta = readVideoMeta(cameraFile)
         val (outW, outH) = computeOutputCanvasSize(baseVideoMeta.width, baseVideoMeta.height, preset, layoutMode)
 
+        // For landscape memory videos, the front phone is expected to be held upright.
+        // Crop the camera source to a portrait PiP canvas so a landscape-encoded camera
+        // stream with portrait content/side pillars is center-cropped instead of letterboxed.
+        val portraitPip = outW > outH
+        val cameraAspect = if (portraitPip) 9f / 16f else
+            camMeta.width.coerceAtLeast(16).toFloat() / camMeta.height.coerceAtLeast(16).toFloat()
+        val pipH = (outH * pipScaleFraction).toInt().coerceAtLeast(160)
+        val pipW = (pipH * cameraAspect).toInt().coerceAtLeast(90)
+            .coerceAtMost((outW * 0.35f).toInt().coerceAtLeast(90))
+        val cameraTargetW = (pipW / 2) * 2
+        val cameraTargetH = (pipH / 2) * 2
+
         val (mainOverlaySettings, camOverlaySettings) = computeLayoutOverlays(
             layoutMode = layoutMode,
             outW = outW,
             outH = outH,
             mainW = baseVideoMeta.width,
             mainH = baseVideoMeta.height,
-            camW = camMeta.width,
-            camH = camMeta.height,
+            camW = if (portraitPip) 9 else camMeta.width,
+            camH = if (portraitPip) 16 else camMeta.height,
             pipPosition = pipPos,
             pipScaleFraction = pipScaleFraction,
         )
@@ -129,6 +141,8 @@ class VideoMergeEngine(private val context: Context) {
                 outH = outH,
                 mainOverlaySettings = mainOverlaySettings,
                 camOverlaySettings = camOverlaySettings,
+                cameraTargetW = cameraTargetW,
+                cameraTargetH = cameraTargetH,
                 outputFile = outputFile,
                 onProgress = { pct -> onProgress(35 + (pct * 0.65f).toInt().coerceIn(0, 64)) },
             )
@@ -151,6 +165,8 @@ class VideoMergeEngine(private val context: Context) {
         outH: Int,
         mainOverlaySettings: OverlaySettings,
         camOverlaySettings: OverlaySettings,
+        cameraTargetW: Int,
+        cameraTargetH: Int,
         outputFile: File,
         onProgress: (Int) -> Unit,
     ): Result<File> {
@@ -235,6 +251,18 @@ class VideoMergeEngine(private val context: Context) {
             listOf(
                 EditedMediaItem.Builder(clippedCamera)
                     .setRemoveAudio(true)
+                    .setEffects(
+                        Effects(
+                            emptyList(),
+                            listOf(
+                                Presentation.createForWidthAndHeight(
+                                    cameraTargetW,
+                                    cameraTargetH,
+                                    Presentation.LAYOUT_SCALE_TO_FILL,
+                                )
+                            ),
+                        )
+                    )
                     .build()
             )
         )
