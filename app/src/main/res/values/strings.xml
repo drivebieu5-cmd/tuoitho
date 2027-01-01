@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Ký Ức Tuổi Thơ</string>
+    <string name="app_subtitle">Khoảnh khắc lớn lên cùng hai bé</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_child_a">Bé A</string>
+    <string name="nav_child_b">Bé B</string>
+    <string name="nav_merged">Đã ghép</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Permissions & Notices -->
+    <string name="notif_channel_capture_name">Ghi hình phản ứng</string>
+    <string name="notif_channel_capture_desc">Thông báo khi camera trước và micro đang ghi lại biểu cảm của bé</string>
+    <string name="notif_channel_merge_name">Ghép video kỷ niệm</string>
+    <string name="notif_channel_merge_desc">Tiến trình ghép video và âm thanh ở chế độ nền</string>
+    <string name="recording_banner_active">Đang ghi hình camera trước &amp; micro</string>
+    <string name="recording_banner_screen_active">Đang ghi màn hình, camera trước &amp; micro</string>
+
+    <!-- Actions -->
+    <string name="action_add_video">Thêm video</string>
+    <string name="action_watch_record">Xem &amp; Ghi hình</string>
+    <string name="action_preview">Xem trước</string>
+    <string name="action_merge">Ghép video</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_share">Chia sẻ</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="action_export">Xuất ra thư mục</string>
+</resources>

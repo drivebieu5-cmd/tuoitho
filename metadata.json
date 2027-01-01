@@ -1,0 +1,6 @@
+{
+  "name": "Ký Ức Tuổi Thơ",
+  "description": "Ghi lại biểu cảm và tiếng cười của hai bé khi xem lại video kỷ niệm, tự động đồng bộ và ghép video MP4 offline trên điện thoại.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
