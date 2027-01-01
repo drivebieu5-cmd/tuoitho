@@ -283,7 +283,10 @@ class VideoMergeEngine(private val context: Context) {
             )
         )
 
-        val sequences = mutableListOf(mainSequence, cameraSequence)
+        // IMPORTANT: Media3's default compositor draws inputs in reverse registration
+        // order. The FIRST sequence is the top layer. Put the selfie camera first so it
+        // appears above the full-frame memory video instead of being hidden behind it.
+        val sequences = mutableListOf(cameraSequence, mainSequence)
         if (mixedAudioFile != null) {
             val audioItem = MediaItem.fromUri(Uri.fromFile(mixedAudioFile))
             sequences.add(
@@ -301,17 +304,17 @@ class VideoMergeEngine(private val context: Context) {
             override fun getOutputSize(inputSizes: List<Size>): Size = Size(outW, outH)
 
             override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {
-                return if (inputId == 0) {
-                    mainOverlaySettings
-                } else {
-                    camOverlaySettings
+                return when (inputId) {
+                    0 -> camOverlaySettings   // front camera: top layer
+                    1 -> mainOverlaySettings  // original memory video: full-frame background
+                    else -> OverlaySettings.Builder().build()
                 }
             }
         }
 
         // Preserve two overlapping video sequences in a deterministic order:
-        // input 0 = full-frame original, input 1 = front-camera PiP. The optional
-        // audio-only sequence is appended after these two and has no video input.
+        // input 0 = front-camera PiP (top layer), input 1 = original full-frame video.
+        // The optional audio-only sequence is appended after these two.
         check(sequences.size >= 2) { "Thiếu một trong hai lớp video để ghép." }
         val composition = Composition.Builder(sequences)
             .setVideoCompositorSettings(compositorSettings)
