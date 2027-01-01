@@ -498,7 +498,7 @@ fun PreviewEditScreen(
                             currentRealPosMs = pos
                             camPlayer?.seekTo(pos)
                             val (expectedMain, _) = SyncTimelineBuilder.resolveMainStateAt(segments, pos)
-                            mainPlayer?.seekTo(if (screenFile != null) pos else expectedMain)
+                            mainPlayer?.seekTo(expectedMain)
                         },
                         modifier = Modifier.weight(1f),
                     )
