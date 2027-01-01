@@ -293,7 +293,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(15, 20, 25, 30, 35).forEach { pct ->
+                    listOf(20, 40, 60).forEach { pct ->
                         FilterChip(
                             selected = settings.pipScalePercent == pct,
                             onClick = { onSetPipScale(pct) },
