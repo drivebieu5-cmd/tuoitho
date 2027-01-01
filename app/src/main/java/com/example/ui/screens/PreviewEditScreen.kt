@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.example.data.local.RecordingSessionEntity
 import com.example.data.local.TimelineEventEntity
@@ -291,9 +292,14 @@ fun PreviewEditScreen(
                 isLandscape -> 16f / 9f
                 else -> 16f / 10f
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .aspectRatio(stageAspect)
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.Black),
@@ -416,14 +422,21 @@ fun PreviewEditScreen(
                                     .align(pipAlignment)
                                     .padding(10.dp)
                                     .fillMaxWidth(fraction)
-                                    .fillMaxHeight(fraction.coerceAtLeast(0.24f))
+                                    .aspectRatio(9f / 16f)
                                     .clip(RoundedCornerShape(10.dp))
                                     .border(2.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
-                                    .background(Color.DarkGray),
+                                    .background(Color.Black),
                             ) {
                                 AndroidView(
-                                    factory = { ctx -> PlayerView(ctx).apply { player = cp; useController = false } },
-                                    update = { it.player = cp },
+                                    factory = { ctx -> PlayerView(ctx).apply {
+                                        player = cp
+                                        useController = false
+                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                    } },
+                                    update = {
+                                        it.player = cp
+                                        it.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                    },
                                     modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = cameraCropZoom, scaleY = cameraCropZoom),
                                 )
                             }
@@ -432,34 +445,37 @@ fun PreviewEditScreen(
                 }
             }
 
-            // Camera crop controls sit immediately below the preview stage.
+            // Crop/zoom controls are placed BESIDE the preview, never underneath it.
             if (layoutMode == MergeLayoutMode.PIP_CORNER) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.width(76.dp).height(190.dp),
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("CROP / ZOOM CAMERA TRƯỚC", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
-                            Spacer(modifier = Modifier.weight(1f))
-                            Text("${"%.1f".format(cameraCropZoom)}x", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("−", style = MaterialTheme.typography.titleLarge)
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text("CROP", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                        Text("${"%.1f".format(cameraCropZoom)}x", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Box(modifier = Modifier.width(64.dp).height(112.dp), contentAlignment = Alignment.Center) {
                             Slider(
                                 value = cameraCropZoom,
                                 onValueChange = { cameraCropZoom = it },
                                 valueRange = 1f..3f,
-                                modifier = Modifier.weight(1f).testTag("preview_camera_crop_zoom"),
+                                modifier = Modifier.width(112.dp).height(44.dp)
+                                    .graphicsLayer(rotationZ = 270f)
+                                    .testTag("preview_camera_crop_zoom"),
                             )
-                            Text("+", style = MaterialTheme.typography.titleLarge)
                         }
-                        Text("Kéo thanh để cắt viền đen / phóng to riêng hình camera trước.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("ZOOM", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
+            }
+
             if (!canMerge) {
                 Text(
                     "Không thể ghép: thiếu video gốc hoặc video camera trước. Hãy quay lại và ghi lại phiên.",
