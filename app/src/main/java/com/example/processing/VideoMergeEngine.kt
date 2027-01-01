@@ -269,7 +269,7 @@ class VideoMergeEngine(private val context: Context) {
         // CameraX may finalize slightly shorter than the master session clock.
         // Clamp the camera clip to its real duration so the compositor never gets
         // an invalid/empty second video sequence.
-        val cameraDurationMs = cameraSourceMeta.durationMs
+        val cameraDurationMs = readVideoMeta(cameraFile).durationMs
         if (cameraDurationMs < 500L) {
             return Result.failure(IllegalStateException("Video camera trước quá ngắn hoặc không đọc được."))
         }
