@@ -7,8 +7,7 @@ enum class PipPosition(val labelVi: String) {
     BOTTOM_RIGHT("Dưới phải");
 
     companion object {
-        fun fromName(name: String?): PipPosition =
-            entries.firstOrNull { it.name == name } ?: BOTTOM_RIGHT
+        fun fromName(name: String?): PipPosition = BOTTOM_RIGHT
     }
 }
 
@@ -22,8 +21,7 @@ enum class MergeLayoutMode(val labelVi: String, val subtitleVi: String) {
     val isSplitScreen: Boolean get() = this != PIP_CORNER
 
     companion object {
-        fun fromName(name: String?): MergeLayoutMode =
-            entries.firstOrNull { it.name == name } ?: PIP_CORNER
+        fun fromName(name: String?): MergeLayoutMode = PIP_CORNER
     }
 }
 
