@@ -11,6 +11,16 @@ enum class PipPosition(val labelVi: String) {
     }
 }
 
+enum class PipAspectRatio(val labelVi: String, val widthOverHeight: Float) {
+    LANDSCAPE_16_9("16:9 ngang", 16f / 9f),
+    PORTRAIT_9_16("9:16 dọc", 9f / 16f);
+
+    companion object {
+        fun fromName(name: String?): PipAspectRatio =
+            entries.firstOrNull { it.name == name } ?: PORTRAIT_9_16
+    }
+}
+
 enum class MergeLayoutMode(val labelVi: String, val subtitleVi: String) {
     PIP_CORNER("Khung nhỏ góc (PiP)", "Video gốc toàn màn, camera bé ở góc"),
     SPLIT_VERTICAL("Trên – Dưới (50/50)", "Video gốc ở trên, camera bé ở dưới"),
