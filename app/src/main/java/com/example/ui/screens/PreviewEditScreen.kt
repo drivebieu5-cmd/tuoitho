@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -265,14 +266,17 @@ fun PreviewEditScreen(
             return@Scaffold
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().padding(innerPadding)
         ) {
+            val isLandscape = maxWidth > maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = if (isLandscape) 12.dp else 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 14.dp),
+            ) {
             // View mode switch tabs
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PreviewTab.entries.forEach { tab ->
@@ -289,6 +293,7 @@ fun PreviewEditScreen(
             val stageAspect = when {
                 previewTab == PreviewTab.COMBINED &&
                     (layoutMode == MergeLayoutMode.SPLIT_VERTICAL || layoutMode == MergeLayoutMode.SPLIT_VERTICAL_70_30) -> 3f / 4f
+                isLandscape -> 16f / 9f
                 else -> 16f / 10f
             }
             Box(
@@ -666,6 +671,6 @@ fun PreviewEditScreen(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-        }
+            }
     }
 }
