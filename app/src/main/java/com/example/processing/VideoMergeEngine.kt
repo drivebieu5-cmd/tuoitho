@@ -2,6 +2,7 @@ package com.example.processing
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
+import android.media.MediaExtractor
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -57,8 +58,15 @@ class VideoMergeEngine(private val context: Context) {
         // The original memory video is always the visual source; timeline events reconstruct playback.
         val cameraFile = File(session.cameraVideoPath)
 
-        if (!cameraFile.exists() || cameraFile.length() == 0L) {
-            return Result.failure(IllegalStateException("Không tìm thấy tệp video camera trước."))
+        if (!cameraFile.exists() || cameraFile.length() <= 10_240L) {
+            return Result.failure(IllegalStateException("Không tìm thấy tệp video camera trước hoặc tệp quá nhỏ. Hãy quay lại ghi lại phiên."))
+        }
+        if (!containsVideoTrack(cameraFile)) {
+            return Result.failure(IllegalStateException("Tệp camera trước không có luồng hình ảnh hợp lệ. Không xuất video chỉ có hình gốc."))
+        }
+        val cameraSourceMeta = readVideoMeta(cameraFile)
+        if (cameraSourceMeta.durationMs < 500L || cameraSourceMeta.width < 16 || cameraSourceMeta.height < 16) {
+            return Result.failure(IllegalStateException("Không đọc được thời lượng/kích thước video camera trước. Hãy ghi lại phiên."))
         }
         val mainVideoFile = mainSource
         if (!mainVideoFile.exists() || mainVideoFile.length() == 0L) {
@@ -101,7 +109,7 @@ class VideoMergeEngine(private val context: Context) {
 
         // 3. Stage B: Compute aspect-ratio-preserving output & slot overlay geometry (progress 35 -> 100%)
         val baseVideoMeta = readVideoMeta(mainVideoFile)
-        val camMeta = readVideoMeta(cameraFile)
+        val camMeta = cameraSourceMeta
         val (outW, outH) = computeOutputCanvasSize(baseVideoMeta.width, baseVideoMeta.height, preset, layoutMode)
 
         // For landscape memory videos, the front phone is expected to be held upright.
@@ -261,7 +269,7 @@ class VideoMergeEngine(private val context: Context) {
         // CameraX may finalize slightly shorter than the master session clock.
         // Clamp the camera clip to its real duration so the compositor never gets
         // an invalid/empty second video sequence.
-        val cameraDurationMs = readVideoMeta(cameraFile).durationMs
+        val cameraDurationMs = cameraSourceMeta.durationMs
         if (cameraDurationMs < 500L) {
             return Result.failure(IllegalStateException("Video camera trước quá ngắn hoặc không đọc được."))
         }
@@ -569,6 +577,21 @@ class VideoMergeEngine(private val context: Context) {
     }
 
     private data class VideoMeta(val width: Int, val height: Int, val durationMs: Long)
+
+    private fun containsVideoTrack(file: File): Boolean {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            (0 until extractor.trackCount).any { index ->
+                val format = extractor.getTrackFormat(index)
+                format.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true
+            }
+        } catch (_: Throwable) {
+            false
+        } finally {
+            runCatching { extractor.release() }
+        }
+    }
 
     private fun readVideoMeta(file: File): VideoMeta {
         val r = MediaMetadataRetriever()
