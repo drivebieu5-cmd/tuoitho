@@ -204,6 +204,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         pipScalePercent: Int,
         videoQuality: VideoQualityPreset,
         mergeLayoutMode: MergeLayoutMode,
+        cameraCropZoom: Float,
     ) {
         viewModelScope.launch {
             repository.updateSessionEditParams(
@@ -216,6 +217,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 pipScalePercent = pipScalePercent,
                 videoQuality = videoQuality.name,
                 mergeLayoutMode = mergeLayoutMode.name,
+                cameraCropZoom = cameraCropZoom,
             )
             repository.updateMergeProgress(sessionId, SessionStatus.QUEUED, 0, null)
             VideoMergeWorker.enqueue(getApplication(), sessionId)
