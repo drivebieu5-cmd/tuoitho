@@ -329,23 +329,8 @@ fun WatchRecordScreen(
                 return@launch
             }
 
-            // Optional MediaProjection screen capture when granted
-            var startedScreenCapture = false
-            if (screenResultCode == Activity.RESULT_OK && screenResultData != null) {
-                statusMessage = "Đang khởi động ghi màn hình (MediaProjection)..."
-                runCatching {
-                    ScreenCaptureService.start(context, screenResultCode, screenResultData, screenFile)
-                    // Wait briefly to confirm service actually started
-                    delay(450L)
-                    startedScreenCapture = ScreenCaptureService.isRecording.value
-                }
-            }
-
-            captureMode = if (startedScreenCapture) {
-                CaptureMode.MEDIA_PROJECTION_AND_CAMERA
-            } else {
-                CaptureMode.TIMELINE_AND_CAMERA
-            }
+            // Do not start MediaProjection: it captures playback controls and the app UI.
+            captureMode = CaptureMode.TIMELINE_AND_CAMERA
 
             // Start shared monotonic master clock
             sessionStartMonoMs = SystemClock.elapsedRealtime()
@@ -367,9 +352,6 @@ fun WatchRecordScreen(
                 },
             )
             if (startResult.isFailure) {
-                if (startedScreenCapture) {
-                    ScreenCaptureService.stopAndAwaitOutput(context, 1500L)
-                }
                 errorMessage = startResult.exceptionOrNull()?.localizedMessage
                     ?: "Không thể bắt đầu quay camera trước."
                 stage = WatchStage.CONSENT
@@ -389,14 +371,9 @@ fun WatchRecordScreen(
         }
     }
 
+    // Playback controls must never be captured. Record only the front camera and
+    // reconstruct the original video from the playback timeline during export.
     fun requestScreenCaptureOrStart() {
-        if (settings.useMediaProjection) {
-            val mpm = context.getSystemService(MediaProjectionManager::class.java)
-            if (mpm != null) {
-                screenCaptureLauncher.launch(mpm.createScreenCaptureIntent())
-                return
-            }
-        }
         beginRecording(null, null)
     }
 
