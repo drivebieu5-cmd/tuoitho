@@ -421,19 +421,21 @@ class VideoMergeEngine(private val context: Context) {
     ): OverlaySettings {
         val safeCamW = camW.coerceAtLeast(16).toFloat()
         val safeCamH = camH.coerceAtLeast(16).toFloat()
-        val targetBoxW = outW * scaleFraction
-        val targetBoxH = outH * scaleFraction
+        // Size the PiP from the camera's own aspect ratio instead of using a
+        // landscape-shaped box. A portrait recording therefore stays portrait
+        // and fills its frame without the large left/right black pillars.
         val camAspect = safeCamW / safeCamH
-        val boxAspect = targetBoxW / targetBoxH
-
-        val pipPixelW: Float
+        val targetBoxH = outH * scaleFraction
+        val maxBoxW = outW * 0.35f
         val pipPixelH: Float
-        if (camAspect > boxAspect) {
-            pipPixelW = targetBoxW
-            pipPixelH = targetBoxW / camAspect
-        } else {
+        val pipPixelW: Float
+        val desiredW = targetBoxH * camAspect
+        if (desiredW <= maxBoxW) {
+            pipPixelW = desiredW
             pipPixelH = targetBoxH
-            pipPixelW = targetBoxH * camAspect
+        } else {
+            pipPixelW = maxBoxW
+            pipPixelH = maxBoxW / camAspect
         }
 
         val scaleX = (pipPixelW / outW.toFloat()).coerceIn(0.10f, 0.45f)
