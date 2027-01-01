@@ -131,7 +131,6 @@ fun PreviewEditScreen(
     }
 
     // Preview the same original memory video that the merge engine exports.
-    val screenFile = session?.screenVideoPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 10_240L }
     val mainFile = remember(session?.id, session?.mainSourcePath) {
         session?.mainSourcePath?.let { File(it) }?.takeIf { it.exists() && it.length() > 10_240L }
     }
@@ -198,23 +197,17 @@ fun PreviewEditScreen(
                 break
             }
 
-            if (screenFile != null) {
-                // MediaProjection already baked visual pause/seek frames
-                if (abs((mainPlayer?.currentPosition ?: 0L) - realPos) > 400L) {
-                    mainPlayer?.seekTo(realPos)
+            // The exported visual source is always the original memory video.
+            // Rebuild its playback position from the recorded timeline events.
+            val (expectedMainPos, shouldPlayMain) = SyncTimelineBuilder.resolveMainStateAt(segments, realPos)
+            mainPlayer?.let { mp ->
+                if (abs(mp.currentPosition - expectedMainPos) > 450L) {
+                    mp.seekTo(expectedMainPos)
                 }
-                if (mainPlayer?.isPlaying == false) mainPlayer.play()
-            } else {
-                val (expectedMainPos, shouldPlayMain) = SyncTimelineBuilder.resolveMainStateAt(segments, realPos)
-                mainPlayer?.let { mp ->
-                    if (abs(mp.currentPosition - expectedMainPos) > 450L) {
-                        mp.seekTo(expectedMainPos)
-                    }
-                    if (shouldPlayMain && !mp.isPlaying) {
-                        mp.play()
-                    } else if (!shouldPlayMain && mp.isPlaying) {
-                        mp.pause()
-                    }
+                if (shouldPlayMain && !mp.isPlaying) {
+                    mp.play()
+                } else if (!shouldPlayMain && mp.isPlaying) {
+                    mp.pause()
                 }
             }
             delay(150L)
