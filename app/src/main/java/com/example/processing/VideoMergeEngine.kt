@@ -52,13 +52,14 @@ class VideoMergeEngine(private val context: Context) {
         onProgress: (Int) -> Unit,
     ): Result<File> {
         val mainSource = File(session.mainSourcePath)
-        val screenFile = session.screenVideoPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 10_240L }
+        // Never use a screen recording as the main picture: it contains player controls and UI.
+        // The original memory video is always the visual source; timeline events reconstruct playback.
         val cameraFile = File(session.cameraVideoPath)
 
         if (!cameraFile.exists() || cameraFile.length() == 0L) {
             return Result.failure(IllegalStateException("Không tìm thấy tệp video camera trước."))
         }
-        val mainVideoFile = screenFile ?: mainSource
+        val mainVideoFile = mainSource
         if (!mainVideoFile.exists() || mainVideoFile.length() == 0L) {
             return Result.failure(IllegalStateException("Không tìm thấy tệp video kỷ niệm chính."))
         }
@@ -119,7 +120,7 @@ class VideoMergeEngine(private val context: Context) {
                 mainVideoFile = mainVideoFile,
                 cameraFile = cameraFile,
                 mixedAudioFile = validMixedAudio,
-                isUsingScreenCapture = (screenFile != null),
+                isUsingScreenCapture = false,
                 layoutMode = layoutMode,
                 trimmedSegments = trimmedSegments,
                 trimStartMs = trimStart,
