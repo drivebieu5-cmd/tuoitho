@@ -27,6 +27,7 @@ import com.example.data.local.RecordingSessionEntity
 import com.example.data.local.TimelineEventEntity
 import com.example.data.model.MergeLayoutMode
 import com.example.data.model.PipPosition
+import com.example.data.model.PipAspectRatio
 import com.example.data.model.TimelineSegment
 import com.example.data.model.VideoQualityPreset
 import com.example.recording.SyncTimelineBuilder
@@ -77,7 +78,8 @@ class VideoMergeEngine(private val context: Context) {
         val trimEnd = session.trimEndMs.coerceIn(trimStart + 500L, session.durationMs.coerceAtLeast(trimStart + 500L))
         val preset = VideoQualityPreset.fromName(session.videoQuality)
         val pipPos = PipPosition.fromName(session.pipPosition)
-        val pipScaleFraction = (session.pipScalePercent.coerceIn(15, 35)) / 100f
+        val pipScaleFraction = (session.pipScalePercent.coerceIn(10, 80)) / 100f
+        val pipAspectRatio = PipAspectRatio.fromName(session.pipAspectRatio)
         val layoutMode = MergeLayoutMode.fromName(session.mergeLayoutMode)
 
         // 1. Build exact timeline segments matching the mandatory sync table
@@ -115,17 +117,16 @@ class VideoMergeEngine(private val context: Context) {
         // For landscape memory videos, the front phone is expected to be held upright.
         // Crop the camera source to a portrait PiP canvas so a landscape-encoded camera
         // stream with portrait content/side pillars is center-cropped instead of letterboxed.
-        val portraitPip = outW > outH
-
         val (mainOverlaySettings, camOverlaySettings) = computeLayoutOverlays(
             layoutMode = layoutMode,
             outW = outW,
             outH = outH,
             mainW = baseVideoMeta.width,
             mainH = baseVideoMeta.height,
-            camW = if (portraitPip) 9 else camMeta.width,
-            camH = if (portraitPip) 16 else camMeta.height,
+            camW = camMeta.width,
+            camH = camMeta.height,
             pipPosition = pipPos,
+            pipAspectRatio = pipAspectRatio,
             pipScaleFraction = pipScaleFraction,
         )
 
@@ -377,13 +378,14 @@ class VideoMergeEngine(private val context: Context) {
         camW: Int,
         camH: Int,
         pipPosition: PipPosition,
+        pipAspectRatio: PipAspectRatio,
         pipScaleFraction: Float,
     ): Pair<OverlaySettings, OverlaySettings> {
         val gap = 8f
         return when (layoutMode) {
             MergeLayoutMode.PIP_CORNER -> {
                 OverlaySettings.Builder().build() to computeAspectSafePipOverlay(
-                    outW, outH, camW, camH, pipPosition, pipScaleFraction,
+                    outW, outH, pipAspectRatio, pipPosition, pipScaleFraction,
                 )
             }
             MergeLayoutMode.SPLIT_VERTICAL -> {
@@ -460,25 +462,21 @@ class VideoMergeEngine(private val context: Context) {
     private fun computeAspectSafePipOverlay(
         outW: Int,
         outH: Int,
-        camW: Int,
-        camH: Int,
+        pipAspectRatio: PipAspectRatio,
         position: PipPosition,
         scaleFraction: Float,
     ): OverlaySettings {
-        val safeCamW = camW.coerceAtLeast(16).toFloat()
-        val safeCamH = camH.coerceAtLeast(16).toFloat()
-        val camAspect = safeCamW / safeCamH
-
-        // PreviewEditScreen sizes the PiP with fillMaxWidth(fraction) and a 9:16
-        // aspect ratio. Match that exact rule in the exported frame: percentage
-        // is a fraction of output WIDTH, not output height.
-        val requestedWidth = outW * scaleFraction.coerceIn(0.15f, 0.35f)
+        val frameAspect = pipAspectRatio.widthOverHeight
+        val requestedWidth = outW * scaleFraction.coerceIn(0.10f, 0.80f)
+        val maxWidth = outW * 0.80f
         val maxHeight = outH * 0.80f
-        val pipPixelW = minOf(requestedWidth, maxHeight * camAspect)
-        val pipPixelH = pipPixelW / camAspect
 
-        val scaleX = (pipPixelW / outW.toFloat()).coerceIn(0.03f, 0.45f)
-        val scaleY = (pipPixelH / outH.toFloat()).coerceIn(0.05f, 0.80f)
+        // Match the editor preview exactly: width percentage + selected frame ratio.
+        // Clamp only when needed to keep the complete PiP window inside the video.
+        val pipPixelW = minOf(requestedWidth, maxWidth, maxHeight * frameAspect)
+        val pipPixelH = pipPixelW / frameAspect
+        val scaleX = (pipPixelW / outW.toFloat()).coerceIn(0.03f, 0.80f)
+        val scaleY = (pipPixelH / outH.toFloat()).coerceIn(0.03f, 0.80f)
         val margin = 0.05f
 
         val (bgX, bgY, ovX, ovY) = when (position) {
