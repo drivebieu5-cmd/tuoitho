@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.view.Surface
+import android.view.WindowManager
 import androidx.camera.core.CameraSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
@@ -58,6 +60,11 @@ class FrontCameraRecorder(private val context: Context) {
             .setQualitySelector(qualitySelector)
             .build()
         val capture = VideoCapture.withOutput(recorder)
+        // Keep CameraX's encoded orientation in sync with the physical display rotation.
+        // Without this, a portrait selfie recording can be stored as a landscape frame
+        // with the portrait image letterboxed in the middle, which later creates black bars in PiP.
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        capture.targetRotation = windowManager.defaultDisplay.rotation
         videoCapture = capture
 
         val selector = when {
