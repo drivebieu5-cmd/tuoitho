@@ -258,7 +258,7 @@ class VideoMergeEngine(private val context: Context) {
                                 Presentation.createForWidthAndHeight(
                                     cameraTargetW,
                                     cameraTargetH,
-                                    Presentation.LAYOUT_SCALE_TO_FILL,
+                                    Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
                                 )
                             ),
                         )
