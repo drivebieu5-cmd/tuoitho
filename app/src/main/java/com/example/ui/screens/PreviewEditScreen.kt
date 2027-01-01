@@ -99,6 +99,7 @@ fun PreviewEditScreen(
         pipScalePercent: Int,
         videoQuality: VideoQualityPreset,
         mergeLayoutMode: MergeLayoutMode,
+        cameraCropZoom: Float,
     ) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -118,6 +119,7 @@ fun PreviewEditScreen(
     var layoutMode by remember(session?.id) { mutableStateOf(MergeLayoutMode.fromName(session?.mergeLayoutMode)) }
     var pipPosition by remember(session?.id) { mutableStateOf(PipPosition.fromName(session?.pipPosition)) }
     var pipScalePercent by remember(session?.id) { mutableIntStateOf(session?.pipScalePercent ?: 25) }
+    var cameraCropZoom by remember(session?.id) { mutableFloatStateOf(session?.cameraCropZoom ?: 1f) }
     val videoQuality = remember(session?.id) { VideoQualityPreset.fromName(session?.videoQuality) }
 
     var currentRealPosMs by remember { mutableLongStateOf(trimStartMs) }
@@ -582,7 +584,7 @@ fun PreviewEditScreen(
                     }
 
                     if (layoutMode == MergeLayoutMode.PIP_CORNER) {
-                        Text("Vị trí & kích thước khung camera ($pipScalePercent%)", style = MaterialTheme.typography.labelMedium)
+                        Text("Khung camera: $pipScalePercent% • Crop/Zoom: ${"%.1f".format(cameraCropZoom)}x", style = MaterialTheme.typography.labelMedium)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -596,6 +598,13 @@ fun PreviewEditScreen(
                                 )
                             }
                         }
+                        Text("Crop / Zoom camera trước (chỉ áp dụng video camera)", style = MaterialTheme.typography.bodySmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("−", style = MaterialTheme.typography.titleLarge)
+                            Slider(value = cameraCropZoom, onValueChange = { cameraCropZoom = it }, valueRange = 1f..3f, modifier = Modifier.weight(1f).testTag("preview_camera_crop_zoom"))
+                            Text("+", style = MaterialTheme.typography.titleLarge)
+                        }
+                        Text("1.0x = giữ nguyên • 3.0x = phóng to và crop sát hơn", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -640,6 +649,7 @@ fun PreviewEditScreen(
                             pipScalePercent,
                             videoQuality,
                             layoutMode,
+                            cameraCropZoom,
                         )
                     },
                     shape = RoundedCornerShape(16.dp),
