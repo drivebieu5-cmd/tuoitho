@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -309,7 +310,7 @@ fun PreviewEditScreen(
                         AndroidView(
                             factory = { ctx -> PlayerView(ctx).apply { player = camPlayer; useController = false } },
                             update = { it.player = camPlayer },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = cameraCropZoom, scaleY = cameraCropZoom),
                         )
                     }
                     previewTab == PreviewTab.COMBINED && layoutMode == MergeLayoutMode.SPLIT_VERTICAL -> {
@@ -423,7 +424,7 @@ fun PreviewEditScreen(
                                 AndroidView(
                                     factory = { ctx -> PlayerView(ctx).apply { player = cp; useController = false } },
                                     update = { it.player = cp },
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = cameraCropZoom, scaleY = cameraCropZoom),
                                 )
                             }
                         }
