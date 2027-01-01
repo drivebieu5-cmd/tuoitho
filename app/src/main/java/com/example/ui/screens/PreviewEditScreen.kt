@@ -119,8 +119,8 @@ fun PreviewEditScreen(
     }
     var originalVolume by remember(session?.id) { mutableFloatStateOf(session?.originalVolume ?: 0.7f) }
     var micVolume by remember(session?.id) { mutableFloatStateOf(session?.micVolume ?: 1.25f) }
-    var layoutMode by remember(session?.id) { mutableStateOf(MergeLayoutMode.fromName(session?.mergeLayoutMode)) }
-    var pipPosition by remember(session?.id) { mutableStateOf(PipPosition.fromName(session?.pipPosition)) }
+    val layoutMode = MergeLayoutMode.PIP_CORNER
+    val pipPosition = PipPosition.BOTTOM_RIGHT
     var pipScalePercent by remember(session?.id) { mutableIntStateOf(session?.pipScalePercent ?: 25) }
     var cameraCropZoom by remember(session?.id) { mutableFloatStateOf(session?.cameraCropZoom ?: 1f) }
     val videoQuality = remember(session?.id) { VideoQualityPreset.fromName(session?.videoQuality) }
@@ -215,12 +215,7 @@ fun PreviewEditScreen(
         }
     }
 
-    val pipAlignment = when (pipPosition) {
-        PipPosition.TOP_LEFT -> Alignment.TopStart
-        PipPosition.TOP_RIGHT -> Alignment.TopEnd
-        PipPosition.BOTTOM_LEFT -> Alignment.BottomStart
-        PipPosition.BOTTOM_RIGHT -> Alignment.BottomEnd
-    }
+    val pipAlignment = Alignment.BottomEnd
 
     Scaffold(
         topBar = {
@@ -286,12 +281,7 @@ fun PreviewEditScreen(
             }
 
             // Combined (PiP or Split-screen!) / Main / Camera live preview stage
-            val stageAspect = when {
-                previewTab == PreviewTab.COMBINED &&
-                    (layoutMode == MergeLayoutMode.SPLIT_VERTICAL || layoutMode == MergeLayoutMode.SPLIT_VERTICAL_70_30) -> 3f / 4f
-                isLandscape -> 16f / 9f
-                else -> 16f / 10f
-            }
+            val stageAspect = if (isLandscape) 16f / 9f else 16f / 10f
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -325,101 +315,6 @@ fun PreviewEditScreen(
                             },
                             modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = cameraCropZoom, scaleY = cameraCropZoom),
                         )
-                    }
-                    previewTab == PreviewTab.COMBINED && layoutMode == MergeLayoutMode.SPLIT_VERTICAL -> {
-                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                mainPlayer?.let { mp ->
-                                    AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply { player = mp; useController = false } },
-                                        update = { it.player = mp },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                camPlayer?.let { cp ->
-                                    AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply {
-                                            player = cp
-                                            useController = false
-                                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                        } },
-                                        update = {
-                                            it.player = cp
-                                            it.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    previewTab == PreviewTab.COMBINED && layoutMode == MergeLayoutMode.SPLIT_VERTICAL_70_30 -> {
-                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Box(modifier = Modifier.weight(0.7f).fillMaxWidth()) {
-                                mainPlayer?.let { mp ->
-                                    AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply { player = mp; useController = false } },
-                                        update = { it.player = mp },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                            Box(modifier = Modifier.weight(0.3f).fillMaxWidth()) {
-                                camPlayer?.let { cp ->
-                                    AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply { player = cp; useController = false } },
-                                        update = { it.player = cp },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    previewTab == PreviewTab.COMBINED && layoutMode == MergeLayoutMode.SPLIT_HORIZONTAL -> {
-                        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                mainPlayer?.let { mp ->
-                                    AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply { player = mp; useController = false } },
-                                        update = { it.player = mp },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                camPlayer?.let { cp ->
-                                    AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply { player = cp; useController = false } },
-                                        update = { it.player = cp },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    previewTab == PreviewTab.COMBINED && layoutMode == MergeLayoutMode.SPLIT_HORIZONTAL_REVERSED -> {
-                        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                camPlayer?.let { cp ->
-                                    AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply { player = cp; useController = false } },
-                                        update = { it.player = cp },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                mainPlayer?.let { mp ->
-                                    AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply { player = mp; useController = false } },
-                                        update = { it.player = mp },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                        }
                     }
                     else -> {
                         mainPlayer?.let { mp ->
@@ -625,7 +520,7 @@ fun PreviewEditScreen(
                 }
             }
 
-            // Quick Layout & PiP Adjustment
+            // PiP-only layout: fixed bottom-right corner, no split or directional choices.
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -635,48 +530,19 @@ fun PreviewEditScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("Bố cục ghép: ${layoutMode.labelVi}", style = MaterialTheme.typography.titleSmall)
-                    FlowRow(
+                    Text("Camera bé: khung nhỏ PiP ở góc dưới bên phải", style = MaterialTheme.typography.titleSmall)
+                    Text("Kích thước khung: $pipScalePercent% • Crop/Zoom: ${"%.1f".format(cameraCropZoom)}x", style = MaterialTheme.typography.labelMedium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        MergeLayoutMode.entries.forEach { mode ->
+                        listOf(15, 20, 25, 30, 35).forEach { pct ->
                             FilterChip(
-                                selected = layoutMode == mode,
-                                onClick = { layoutMode = mode },
-                                label = { Text(mode.labelVi, style = MaterialTheme.typography.labelSmall) },
-                                modifier = Modifier.testTag("preview_layout_${mode.name.lowercase()}"),
+                                selected = pipScalePercent == pct,
+                                onClick = { pipScalePercent = pct },
+                                label = { Text("$pct%") },
+                                modifier = Modifier.weight(1f),
                             )
-                        }
-                    }
-
-                    if (layoutMode == MergeLayoutMode.PIP_CORNER) {
-                        Text("Khung camera: $pipScalePercent% • Crop/Zoom: ${"%.1f".format(cameraCropZoom)}x", style = MaterialTheme.typography.labelMedium)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            PipPosition.entries.forEach { pos ->
-                                FilterChip(
-                                    selected = pipPosition == pos,
-                                    onClick = { pipPosition = pos },
-                                    label = { Text(pos.labelVi, style = MaterialTheme.typography.labelSmall) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            listOf(15, 20, 25, 30, 35).forEach { pct ->
-                                FilterChip(
-                                    selected = pipScalePercent == pct,
-                                    onClick = { pipScalePercent = pct },
-                                    label = { Text("$pct%") },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
                         }
                     }
                 }
