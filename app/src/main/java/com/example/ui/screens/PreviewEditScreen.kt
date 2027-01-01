@@ -330,7 +330,7 @@ fun PreviewEditScreen(
                             )
                         }
                         camPlayer?.let { cp ->
-                            val fraction = (pipScalePercent.coerceIn(15, 35) / 100f)
+                            val fraction = (pipScalePercent.coerceIn(10, 80) / 100f)
                             Box(
                                 modifier = Modifier
                                     .align(pipAlignment)
