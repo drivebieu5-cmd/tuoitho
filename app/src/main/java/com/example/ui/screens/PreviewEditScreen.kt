@@ -314,8 +314,15 @@ fun PreviewEditScreen(
                     }
                     previewTab == PreviewTab.CAMERA && camPlayer != null -> {
                         AndroidView(
-                            factory = { ctx -> PlayerView(ctx).apply { player = camPlayer; useController = false } },
-                            update = { it.player = camPlayer },
+                            factory = { ctx -> PlayerView(ctx).apply {
+                                player = camPlayer
+                                useController = false
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            } },
+                            update = {
+                                it.player = camPlayer
+                                it.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            },
                             modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = cameraCropZoom, scaleY = cameraCropZoom),
                         )
                     }
@@ -333,8 +340,15 @@ fun PreviewEditScreen(
                             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                                 camPlayer?.let { cp ->
                                     AndroidView(
-                                        factory = { ctx -> PlayerView(ctx).apply { player = cp; useController = false } },
-                                        update = { it.player = cp },
+                                        factory = { ctx -> PlayerView(ctx).apply {
+                                            player = cp
+                                            useController = false
+                                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                        } },
+                                        update = {
+                                            it.player = cp
+                                            it.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                        },
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
