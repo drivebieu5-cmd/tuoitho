@@ -74,6 +74,7 @@ import com.example.data.local.RecordingSessionEntity
 import com.example.data.local.TimelineEventEntity
 import com.example.data.model.MergeLayoutMode
 import com.example.data.model.PipPosition
+import com.example.data.model.PipAspectRatio
 import com.example.data.model.VideoQualityPreset
 import com.example.recording.SyncTimelineBuilder
 import com.example.ui.components.Formatters
@@ -100,6 +101,7 @@ fun PreviewEditScreen(
         micVolume: Float,
         pipPosition: PipPosition,
         pipScalePercent: Int,
+        pipAspectRatio: PipAspectRatio,
         videoQuality: VideoQualityPreset,
         mergeLayoutMode: MergeLayoutMode,
         cameraCropZoom: Float,
@@ -121,7 +123,10 @@ fun PreviewEditScreen(
     var micVolume by remember(session?.id) { mutableFloatStateOf(session?.micVolume ?: 1.25f) }
     val layoutMode = MergeLayoutMode.PIP_CORNER
     val pipPosition = PipPosition.BOTTOM_RIGHT
-    var pipScalePercent by remember(session?.id) { mutableIntStateOf(session?.pipScalePercent ?: 25) }
+    var pipScalePercent by remember(session?.id) { mutableIntStateOf(session?.pipScalePercent ?: 20) }
+    var pipAspectRatio by remember(session?.id) {
+        mutableStateOf(PipAspectRatio.fromName(session?.pipAspectRatio))
+    }
     var cameraCropZoom by remember(session?.id) { mutableFloatStateOf(session?.cameraCropZoom ?: 1f) }
     val videoQuality = remember(session?.id) { VideoQualityPreset.fromName(session?.videoQuality) }
 
@@ -331,7 +336,7 @@ fun PreviewEditScreen(
                                     .align(pipAlignment)
                                     .padding(10.dp)
                                     .fillMaxWidth(fraction)
-                                    .aspectRatio(9f / 16f)
+                                    .aspectRatio(pipAspectRatio.widthOverHeight)
                                     .clip(RoundedCornerShape(10.dp))
                                     .border(2.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
                                     .background(Color.Black),
@@ -520,7 +525,7 @@ fun PreviewEditScreen(
                 }
             }
 
-            // PiP-only layout: fixed bottom-right corner, no split or directional choices.
+            // PiP frame controls: selectable aspect ratio and preset/custom size.
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -530,13 +535,23 @@ fun PreviewEditScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("Camera bé: khung nhỏ PiP ở góc dưới bên phải", style = MaterialTheme.typography.titleSmall)
-                    Text("Kích thước khung: $pipScalePercent% • Crop/Zoom: ${"%.1f".format(cameraCropZoom)}x", style = MaterialTheme.typography.labelMedium)
+                    Text("Tỷ lệ khung camera trước", style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PipAspectRatio.entries.forEach { ratio ->
+                            FilterChip(
+                                selected = pipAspectRatio == ratio,
+                                onClick = { pipAspectRatio = ratio },
+                                label = { Text(ratio.labelVi) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Text("Kích thước khung: $pipScalePercent%", style = MaterialTheme.typography.labelMedium)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        listOf(15, 20, 25, 30, 35).forEach { pct ->
+                        listOf(20, 40, 60).forEach { pct ->
                             FilterChip(
                                 selected = pipScalePercent == pct,
                                 onClick = { pipScalePercent = pct },
@@ -544,6 +559,22 @@ fun PreviewEditScreen(
                                 modifier = Modifier.weight(1f),
                             )
                         }
+                        FilterChip(
+                            selected = pipScalePercent !in listOf(20, 40, 60),
+                            onClick = {
+                                if (pipScalePercent in listOf(20, 40, 60)) pipScalePercent = 30
+                            },
+                            label = { Text("Tùy chỉnh") },
+                            modifier = Modifier.weight(1.25f),
+                        )
+                    }
+                    if (pipScalePercent !in listOf(20, 40, 60)) {
+                        Slider(
+                            value = pipScalePercent.toFloat(),
+                            onValueChange = { pipScalePercent = it.toInt().coerceIn(10, 80) },
+                            valueRange = 10f..80f,
+                        )
+                        Text("Tùy chỉnh: $pipScalePercent% (10–80%)", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -574,6 +605,7 @@ fun PreviewEditScreen(
                             micVolume,
                             pipPosition,
                             pipScalePercent,
+                            pipAspectRatio,
                             videoQuality,
                             layoutMode,
                             cameraCropZoom,
