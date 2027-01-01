@@ -14,6 +14,7 @@ import com.example.data.model.CaptureMode
 import com.example.data.model.DeviceCapabilities
 import com.example.data.model.MergeLayoutMode
 import com.example.data.model.PipPosition
+import com.example.data.model.PipAspectRatio
 import com.example.data.model.SessionStatus
 import com.example.data.model.StorageStats
 import com.example.data.model.VideoQualityPreset
