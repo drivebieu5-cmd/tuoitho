@@ -116,30 +116,6 @@ class VideoMergeEngine(private val context: Context) {
         // Crop the camera source to a portrait PiP canvas so a landscape-encoded camera
         // stream with portrait content/side pillars is center-cropped instead of letterboxed.
         val portraitPip = outW > outH
-        val cameraAspect = if (portraitPip) 9f / 16f else
-            camMeta.width.coerceAtLeast(16).toFloat() / camMeta.height.coerceAtLeast(16).toFloat()
-        // The camera item is rendered ONCE at its final slot size by Presentation.
-        // VideoCompositorSettings must therefore position it at scale 1.0; scaling it
-        // again by a PiP fraction made the selfie image almost invisible in the export.
-        val (cameraTargetW, cameraTargetH) = when (layoutMode) {
-            MergeLayoutMode.PIP_CORNER -> {
-                val targetH = (outH * pipScaleFraction).toInt().coerceAtLeast(160)
-                val targetW = (targetH * cameraAspect).toInt()
-                    .coerceAtMost((outW * 0.35f).toInt().coerceAtLeast(90))
-                    .coerceAtLeast(90)
-                (targetW / 2 * 2) to (targetH / 2 * 2)
-            }
-            MergeLayoutMode.SPLIT_VERTICAL -> {
-                (outW / 2 * 2) to (((outH - 8) / 2) / 2 * 2)
-            }
-            MergeLayoutMode.SPLIT_VERTICAL_70_30 -> {
-                (outW / 2 * 2) to ((((outH - 8) * 0.30f).toInt()) / 2 * 2)
-            }
-            MergeLayoutMode.SPLIT_HORIZONTAL,
-            MergeLayoutMode.SPLIT_HORIZONTAL_REVERSED -> {
-                (((outW - 8) / 2) / 2 * 2) to (outH / 2 * 2)
-            }
-        }
 
         val (mainOverlaySettings, camOverlaySettings) = computeLayoutOverlays(
             layoutMode = layoutMode,
@@ -167,8 +143,6 @@ class VideoMergeEngine(private val context: Context) {
                 outH = outH,
                 mainOverlaySettings = mainOverlaySettings,
                 camOverlaySettings = camOverlaySettings,
-                cameraTargetW = cameraTargetW,
-                cameraTargetH = cameraTargetH,
                 cameraCropZoom = session.cameraCropZoom,
                 outputFile = outputFile,
                 onProgress = { pct -> onProgress(35 + (pct * 0.65f).toInt().coerceIn(0, 64)) },
@@ -192,8 +166,6 @@ class VideoMergeEngine(private val context: Context) {
         outH: Int,
         mainOverlaySettings: OverlaySettings,
         camOverlaySettings: OverlaySettings,
-        cameraTargetW: Int,
-        cameraTargetH: Int,
         cameraCropZoom: Float,
         outputFile: File,
         onProgress: (Int) -> Unit,
@@ -298,13 +270,6 @@ class VideoMergeEngine(private val context: Context) {
                                 ScaleAndRotateTransformation.Builder()
                                     .setScale(cameraCropZoom.coerceIn(1f, 3f), cameraCropZoom.coerceIn(1f, 3f))
                                     .build(),
-                                // Render the camera exactly to its final PiP/split slot size.
-                                // Do NOT apply another fractional compositor scale afterward.
-                                Presentation.createForWidthAndHeight(
-                                    cameraTargetW,
-                                    cameraTargetH,
-                                    Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
-                                )
                             ),
                         )
                     )
@@ -418,31 +383,31 @@ class VideoMergeEngine(private val context: Context) {
         return when (layoutMode) {
             MergeLayoutMode.PIP_CORNER -> {
                 OverlaySettings.Builder().build() to computeAspectSafePipOverlay(
-                    outW, outH, camW, camH, pipPosition,
+                    outW, outH, camW, camH, pipPosition, pipScaleFraction,
                 )
             }
             MergeLayoutMode.SPLIT_VERTICAL -> {
                 val halfH = (outH - gap) / 2f
                 val mainOv = fitVideoIntoSlot(outW, outH, mainW, mainH, 0f, 0f, outW.toFloat(), halfH)
-                val camOv = placePreSizedVideoInSlot(outW, outH, 0f, halfH + gap, outW.toFloat(), halfH)
+                val camOv = fitVideoIntoSlot(outW, outH, camW, camH, 0f, halfH + gap, outW.toFloat(), halfH)
                 mainOv to camOv
             }
             MergeLayoutMode.SPLIT_VERTICAL_70_30 -> {
                 val topH = (outH - gap) * 0.70f
                 val bottomH = (outH - gap) - topH
                 val mainOv = fitVideoIntoSlot(outW, outH, mainW, mainH, 0f, 0f, outW.toFloat(), topH)
-                val camOv = placePreSizedVideoInSlot(outW, outH, 0f, topH + gap, outW.toFloat(), bottomH)
+                val camOv = fitVideoIntoSlot(outW, outH, camW, camH, 0f, topH + gap, outW.toFloat(), bottomH)
                 mainOv to camOv
             }
             MergeLayoutMode.SPLIT_HORIZONTAL -> {
                 val halfW = (outW - gap) / 2f
                 val mainOv = fitVideoIntoSlot(outW, outH, mainW, mainH, 0f, 0f, halfW, outH.toFloat())
-                val camOv = placePreSizedVideoInSlot(outW, outH, halfW + gap, 0f, halfW, outH.toFloat())
+                val camOv = fitVideoIntoSlot(outW, outH, camW, camH, halfW + gap, 0f, halfW, outH.toFloat())
                 mainOv to camOv
             }
             MergeLayoutMode.SPLIT_HORIZONTAL_REVERSED -> {
                 val halfW = (outW - gap) / 2f
-                val camOv = placePreSizedVideoInSlot(outW, outH, 0f, 0f, halfW, outH.toFloat())
+                val camOv = fitVideoIntoSlot(outW, outH, camW, camH, 0f, 0f, halfW, outH.toFloat())
                 val mainOv = fitVideoIntoSlot(outW, outH, mainW, mainH, halfW + gap, 0f, halfW, outH.toFloat())
                 mainOv to camOv
             }
@@ -498,28 +463,38 @@ class VideoMergeEngine(private val context: Context) {
         camW: Int,
         camH: Int,
         position: PipPosition,
+        scaleFraction: Float,
     ): OverlaySettings {
-        // Camera Presentation has already produced the final PiP-sized frame.
-        // Keep compositor scale at 1x so the camera is not accidentally shrunk twice.
-        val marginX = 0.05f
-        val marginY = 0.05f
+        val safeCamW = camW.coerceAtLeast(16).toFloat()
+        val safeCamH = camH.coerceAtLeast(16).toFloat()
+        val camAspect = safeCamW / safeCamH
+
+        // PreviewEditScreen sizes the PiP with fillMaxWidth(fraction) and a 9:16
+        // aspect ratio. Match that exact rule in the exported frame: percentage
+        // is a fraction of output WIDTH, not output height.
+        val requestedWidth = outW * scaleFraction.coerceIn(0.15f, 0.35f)
+        val maxHeight = outH * 0.80f
+        val pipPixelW = minOf(requestedWidth, maxHeight * camAspect)
+        val pipPixelH = pipPixelW / camAspect
+
+        val scaleX = (pipPixelW / outW.toFloat()).coerceIn(0.03f, 0.45f)
+        val scaleY = (pipPixelH / outH.toFloat()).coerceIn(0.05f, 0.80f)
+        val margin = 0.05f
+
         val (bgX, bgY, ovX, ovY) = when (position) {
-            PipPosition.TOP_LEFT -> listOf(-1f + marginX, 1f - marginY, -1f, 1f)
-            PipPosition.TOP_RIGHT -> listOf(1f - marginX, 1f - marginY, 1f, 1f)
-            PipPosition.BOTTOM_LEFT -> listOf(-1f + marginX, -1f + marginY, -1f, -1f)
-            PipPosition.BOTTOM_RIGHT -> listOf(1f - marginX, -1f + marginY, 1f, -1f)
+            PipPosition.TOP_LEFT -> listOf(-1f + margin, 1f - margin, -1f, 1f)
+            PipPosition.TOP_RIGHT -> listOf(1f - margin, 1f - margin, 1f, 1f)
+            PipPosition.BOTTOM_LEFT -> listOf(-1f + margin, -1f + margin, -1f, -1f)
+            PipPosition.BOTTOM_RIGHT -> listOf(1f - margin, -1f + margin, 1f, -1f)
         }
+
         return OverlaySettings.Builder()
-            .setScale(1f, 1f)
+            .setScale(scaleX, scaleY)
             .setBackgroundFrameAnchor(bgX, bgY)
             .setOverlayFrameAnchor(ovX, ovY)
             .build()
     }
 
-    /**
-     * Places a camera frame that has already been rendered to the exact slot size.
-     * No second scale is applied here; only its center position is assigned.
-     */
     private fun placePreSizedVideoInSlot(
         outW: Int,
         outH: Int,
