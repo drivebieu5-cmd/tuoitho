@@ -12,6 +12,7 @@ import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.VideoCompositorSettings
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -143,6 +144,7 @@ class VideoMergeEngine(private val context: Context) {
                 camOverlaySettings = camOverlaySettings,
                 cameraTargetW = cameraTargetW,
                 cameraTargetH = cameraTargetH,
+                cameraCropZoom = session.cameraCropZoom,
                 outputFile = outputFile,
                 onProgress = { pct -> onProgress(35 + (pct * 0.65f).toInt().coerceIn(0, 64)) },
             )
@@ -167,6 +169,7 @@ class VideoMergeEngine(private val context: Context) {
         camOverlaySettings: OverlaySettings,
         cameraTargetW: Int,
         cameraTargetH: Int,
+        cameraCropZoom: Float,
         outputFile: File,
         onProgress: (Int) -> Unit,
     ): Result<File> {
@@ -253,7 +256,7 @@ class VideoMergeEngine(private val context: Context) {
                     .setRemoveAudio(true)
                     .setEffects(
                         Effects(
-                            emptyList(),
+                            listOf(ScaleAndRotateTransformation.Builder().setScale(cameraCropZoom.coerceIn(1f, 3f), cameraCropZoom.coerceIn(1f, 3f)).build()),
                             listOf(
                                 Presentation.createForWidthAndHeight(
                                     cameraTargetW,
