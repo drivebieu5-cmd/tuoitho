@@ -76,7 +76,7 @@ class SettingsDataStore(private val context: Context) {
     }
 
     suspend fun setPipScalePercent(percent: Int) {
-        val clamped = percent.coerceIn(15, 35)
+        val clamped = percent.coerceIn(10, 80)
         context.settingsDataStore.edit { it[Keys.PIP_SCALE_PERCENT] = clamped }
     }
 
