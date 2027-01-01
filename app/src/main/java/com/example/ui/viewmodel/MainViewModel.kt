@@ -207,7 +207,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         cameraCropZoom: Float,
     ) {
         viewModelScope.launch {
-            repository.updateSessionEditParams(
+            try {
+                val current = repository.getSessionById(sessionId)
+                    ?: throw IllegalStateException("Không tìm thấy phiên quay cần ghép.")
+                val mainFile = File(current.mainSourcePath)
+                val cameraFile = File(current.cameraVideoPath)
+                check(mainFile.exists() && mainFile.length() > 10_240L) {
+                    "Không tìm thấy video gốc hoặc video gốc bị lỗi."
+                }
+                check(cameraFile.exists() && cameraFile.length() > 10_240L) {
+                    "Không tìm thấy video camera trước. Không thể ghép chỉ video gốc."
+                }
+                repository.updateSessionEditParams(
                 sessionId = sessionId,
                 trimStartMs = trimStartMs,
                 trimEndMs = trimEndMs,
@@ -221,7 +232,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             repository.updateMergeProgress(sessionId, SessionStatus.QUEUED, 0, null)
             VideoMergeWorker.enqueue(getApplication(), sessionId)
-            emitMessage("Đã đưa video vào hàng đợi ghép nền. Bạn có thể chuyển màn hình thoải mái!")
+                emitMessage("Đã đưa video gốc + camera trước vào hàng đợi ghép. Có thể chuyển màn hình.")
+            } catch (error: Throwable) {
+                emitMessage("Không thể bắt đầu ghép: ${error.localizedMessage ?: "lỗi không xác định"}")
+            }
         }
     }
 
