@@ -643,7 +643,7 @@ private fun LayoutMiniaturePreview(
                 ) {
                     Text("Video gốc", style = MaterialTheme.typography.labelMedium, color = mainText, fontWeight = FontWeight.SemiBold)
                 }
-                val frac = (pipScalePercent / 100f).coerceIn(0.15f, 0.35f)
+                val frac = (pipScalePercent / 100f).coerceIn(0.10f, 0.80f)
                 Box(
                     modifier = Modifier
                         .align(align)
