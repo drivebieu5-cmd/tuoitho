@@ -76,6 +76,7 @@ data class RecordingSessionEntity(
     val pipScalePercent: Int = 25,
     val videoQuality: String = "FHD_1080P",
     val mergeLayoutMode: String = "PIP_CORNER",
+    val cameraCropZoom: Float = 1.0f,
     val status: String = "PREVIEW",
     val mergeProgress: Int = 0,
     val mergedOutputPath: String? = null,
