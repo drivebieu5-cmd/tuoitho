@@ -241,12 +241,24 @@ class VideoMergeEngine(private val context: Context) {
             EditedMediaItemSequence(mainItems)
         }
 
+        // CameraX may finalize slightly shorter than the master session clock.
+        // Clamp the camera clip to its real duration so the compositor never gets
+        // an invalid/empty second video sequence.
+        val cameraDurationMs = readVideoMeta(cameraFile).durationMs
+        if (cameraDurationMs < 500L) {
+            return Result.failure(IllegalStateException("Video camera trước quá ngắn hoặc không đọc được."))
+        }
+        val cameraClipStartMs = trimStartMs.coerceIn(0L, (cameraDurationMs - 200L).coerceAtLeast(0L))
+        val cameraClipEndMs = trimEndMs.coerceAtMost(cameraDurationMs)
+        if (cameraClipEndMs - cameraClipStartMs < 200L) {
+            return Result.failure(IllegalStateException("Video camera trước không đủ thời lượng cho đoạn đã chọn."))
+        }
         val clippedCamera = MediaItem.Builder()
             .setUri(Uri.fromFile(cameraFile))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(trimStartMs)
-                    .setEndPositionMs(trimEndMs)
+                    .setStartPositionMs(cameraClipStartMs)
+                    .setEndPositionMs(cameraClipEndMs)
                     .build()
             )
             .build()
@@ -297,8 +309,13 @@ class VideoMergeEngine(private val context: Context) {
             }
         }
 
+        // Preserve two overlapping video sequences in a deterministic order:
+        // input 0 = full-frame original, input 1 = front-camera PiP. The optional
+        // audio-only sequence is appended after these two and has no video input.
+        check(sequences.size >= 2) { "Thiếu một trong hai lớp video để ghép." }
         val composition = Composition.Builder(sequences)
             .setVideoCompositorSettings(compositorSettings)
+            .setTransmuxVideo(false)
             .build()
 
         val deferred = CompletableDeferred<Result<File>>()
