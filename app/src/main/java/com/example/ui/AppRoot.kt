@@ -369,9 +369,9 @@ fun AppRoot(viewModel: MainViewModel = viewModel()) {
                             PreviewEditScreen(
                                 session = session,
                                 events = events,
-                                onStartMerge = { id, trimS, trimE, origVol, micVol, pipPos, pipPct, quality, layout ->
+                                onStartMerge = { id, trimS, trimE, origVol, micVol, pipPos, pipPct, quality, layout, cameraZoom ->
                                     viewModel.startBackgroundMerge(
-                                        id, trimS, trimE, origVol, micVol, pipPos, pipPct, quality, layout
+                                        id, trimS, trimE, origVol, micVol, pipPos, pipPct, quality, layout, cameraZoom
                                     )
                                     navController.navigate(AppRoutes.MERGED) {
                                         popUpTo(AppRoutes.CHILD_A) { saveState = true }
