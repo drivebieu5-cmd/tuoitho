@@ -130,13 +130,15 @@ fun PreviewEditScreen(
         SyncTimelineBuilder.buildSegments(events, totalDurMs)
     }
 
+    // Preview the same original memory video that the merge engine exports.
     val screenFile = session?.screenVideoPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 10_240L }
-    val mainFile = remember(session?.id) {
-        screenFile ?: session?.mainSourcePath?.let { File(it) }?.takeIf { it.exists() }
+    val mainFile = remember(session?.id, session?.mainSourcePath) {
+        session?.mainSourcePath?.let { File(it) }?.takeIf { it.exists() && it.length() > 10_240L }
     }
-    val camFile = remember(session?.id) {
-        session?.cameraVideoPath?.let { File(it) }?.takeIf { it.exists() }
+    val camFile = remember(session?.id, session?.cameraVideoPath) {
+        session?.cameraVideoPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 10_240L }
     }
+    val canMerge = mainFile != null && camFile != null
 
     val mainPlayer = remember(mainFile?.absolutePath) {
         if (mainFile == null) null
@@ -437,6 +439,42 @@ fun PreviewEditScreen(
                 }
             }
 
+            // Camera crop controls sit immediately below the preview stage.
+            if (layoutMode == MergeLayoutMode.PIP_CORNER) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("CROP / ZOOM CAMERA TRƯỚC", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text("${"%.1f".format(cameraCropZoom)}x", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("−", style = MaterialTheme.typography.titleLarge)
+                            Slider(
+                                value = cameraCropZoom,
+                                onValueChange = { cameraCropZoom = it },
+                                valueRange = 1f..3f,
+                                modifier = Modifier.weight(1f).testTag("preview_camera_crop_zoom"),
+                            )
+                            Text("+", style = MaterialTheme.typography.titleLarge)
+                        }
+                        Text("Kéo thanh để cắt viền đen / phóng to riêng hình camera trước.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (!canMerge) {
+                Text(
+                    "Không thể ghép: thiếu video gốc hoặc video camera trước. Hãy quay lại và ghi lại phiên.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
             // Play / Pause + realtime preview scrubber
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -604,13 +642,6 @@ fun PreviewEditScreen(
                                 )
                             }
                         }
-                        Text("Crop / Zoom camera trước (chỉ áp dụng video camera)", style = MaterialTheme.typography.bodySmall)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("−", style = MaterialTheme.typography.titleLarge)
-                            Slider(value = cameraCropZoom, onValueChange = { cameraCropZoom = it }, valueRange = 1f..3f, modifier = Modifier.weight(1f).testTag("preview_camera_crop_zoom"))
-                            Text("+", style = MaterialTheme.typography.titleLarge)
-                        }
-                        Text("1.0x = giữ nguyên • 3.0x = phóng to và crop sát hơn", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -644,6 +675,7 @@ fun PreviewEditScreen(
                 }
                 Button(
                     onClick = {
+                        if (!canMerge) return@Button
                         isPlaying = false
                         onStartMerge(
                             session.id,
@@ -658,6 +690,7 @@ fun PreviewEditScreen(
                             cameraCropZoom,
                         )
                     },
+                    enabled = canMerge,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(0.6f)
