@@ -256,8 +256,9 @@ class VideoMergeEngine(private val context: Context) {
                     .setRemoveAudio(true)
                     .setEffects(
                         Effects(
-                            listOf(ScaleAndRotateTransformation.Builder().setScale(cameraCropZoom.coerceIn(1f, 3f), cameraCropZoom.coerceIn(1f, 3f)).build()),
+                            emptyList(),
                             listOf(
+                                ScaleAndRotateTransformation.Builder().setScale(cameraCropZoom.coerceIn(1f, 3f), cameraCropZoom.coerceIn(1f, 3f)).build(),
                                 Presentation.createForWidthAndHeight(
                                     cameraTargetW,
                                     cameraTargetH,
