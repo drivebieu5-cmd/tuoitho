@@ -182,6 +182,7 @@ class MemoryRepository(
         pipScalePercent: Int,
         videoQuality: String,
         mergeLayoutMode: String,
+        cameraCropZoom: Float,
     ) {
         val current = sessionDao.getSessionById(sessionId) ?: return
         sessionDao.update(
@@ -194,6 +195,7 @@ class MemoryRepository(
                 pipScalePercent = pipScalePercent.coerceIn(15, 35),
                 videoQuality = videoQuality,
                 mergeLayoutMode = mergeLayoutMode,
+                cameraCropZoom = cameraCropZoom.coerceIn(1f, 3f),
             )
         )
     }
