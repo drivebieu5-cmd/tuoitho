@@ -145,6 +145,7 @@ class VideoMergeEngine(private val context: Context) {
                 mainOverlaySettings = mainOverlaySettings,
                 camOverlaySettings = camOverlaySettings,
                 cameraCropZoom = session.cameraCropZoom,
+                pipAspectRatio = pipAspectRatio,
                 outputFile = outputFile,
                 onProgress = { pct -> onProgress(35 + (pct * 0.65f).toInt().coerceIn(0, 64)) },
             )
@@ -168,6 +169,7 @@ class VideoMergeEngine(private val context: Context) {
         mainOverlaySettings: OverlaySettings,
         camOverlaySettings: OverlaySettings,
         cameraCropZoom: Float,
+        pipAspectRatio: PipAspectRatio,
         outputFile: File,
         onProgress: (Int) -> Unit,
     ): Result<File> {
@@ -268,6 +270,11 @@ class VideoMergeEngine(private val context: Context) {
                         Effects(
                             emptyList(),
                             listOf(
+                                Presentation.createForWidthAndHeight(
+                                    if (pipAspectRatio == PipAspectRatio.LANDSCAPE_16_9) 1920 else 1080,
+                                    if (pipAspectRatio == PipAspectRatio.LANDSCAPE_16_9) 1080 else 1920,
+                                    Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
+                                ),
                                 ScaleAndRotateTransformation.Builder()
                                     .setScale(cameraCropZoom.coerceIn(1f, 3f), cameraCropZoom.coerceIn(1f, 3f))
                                     .build(),
